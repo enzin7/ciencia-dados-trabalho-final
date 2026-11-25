@@ -1,0 +1,6 @@
+modelo,Acurácia,Precisão (macro),Recall (macro),F1-macro,Log loss
+Baseline (mandante sempre vence),0.4546,0.1515,0.3333,0.2084,19.658
+Regressão Logística,0.4355,0.4089,0.4172,0.4034,1.0632
+Random Forest,0.4434,0.4028,0.4145,0.3932,1.0654
+Gradient Boosting,0.4428,0.4188,0.4221,0.4153,1.066
+Regressão Logística (sem peso),0.4724,0.4325,0.368,0.2913,1.0391
