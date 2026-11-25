@@ -1,0 +1,19 @@
+# ambientes virtuais
+venv/
+.venv/
+env/
+
+# python / jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# dados brutos: baixados pelo notebook 01 a partir do GitHub (commit fixado)
+dados/raw/*
+!dados/raw/.gitkeep
+
+# sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
