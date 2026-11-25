@@ -1,0 +1,5 @@
+modelo,F1-macro (CV),± desvio,Acurácia (CV),Log loss (CV),melhores parâmetros
+Regressão Logística,0.3861,0.0091,0.4131,1.0783,"{'C': 1.0, 'class_weight': 'balanced'}"
+Random Forest,0.3802,0.0097,0.4161,1.0788,"{'class_weight': 'balanced', 'max_depth': 6, 'min_samples_leaf': 20}"
+Gradient Boosting,0.3764,0.0197,0.4006,1.0977,"{'class_weight': 'balanced', 'learning_rate': 0.03, 'max_depth': 3}"
+Baseline (mandante sempre vence),0.2224,0.006,0.501,17.9842,{}
