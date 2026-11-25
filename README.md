@@ -52,6 +52,7 @@ previsível é o futebol brasileiro?*
 │   └── 05_avaliacao_conclusoes.ipynb
 ├── src/
 │   ├── config.py                 # caminhos, URL/commit da fonte, split temporal
+│   ├── coleta.py                 # download dos CSVs brutos
 │   ├── features.py               # limpeza + Elo + forma recente (sem vazamento)
 │   ├── predict.py                # carrega o modelo e prevê novos jogos
 │   └── exemplo_novos_jogos.csv
@@ -60,6 +61,34 @@ previsível é o futebol brasileiro?*
 ```
 
 ## 4. Como reproduzir
+
+### Opção A — Google Colab (sem instalar nada)
+
+Clique e execute **Ambiente de execução → Executar tudo**. Cada notebook clona este repositório
+e baixa os dados sozinho na primeira célula, então podem ser abertos em qualquer ordem
+(o recomendado é seguir 01 → 05).
+
+| Notebook | |
+|---|---|
+| 01 · Coleta | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/enzin7/ciencia-dados-trabalho-final/blob/main/notebooks/01_coleta.ipynb) |
+| 02 · Limpeza e pré-processamento | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/enzin7/ciencia-dados-trabalho-final/blob/main/notebooks/02_limpeza_preprocessamento.ipynb) |
+| 03 · EDA | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/enzin7/ciencia-dados-trabalho-final/blob/main/notebooks/03_eda.ipynb) |
+| 04 · Modelagem | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/enzin7/ciencia-dados-trabalho-final/blob/main/notebooks/04_modelagem.ipynb) |
+| 05 · Avaliação e conclusões | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/enzin7/ciencia-dados-trabalho-final/blob/main/notebooks/05_avaliacao_conclusoes.ipynb) |
+
+Para rodar o pipeline inteiro + o script de predição numa única célula do Colab:
+
+```python
+!git clone -q https://github.com/enzin7/ciencia-dados-trabalho-final.git
+%cd ciencia-dados-trabalho-final/notebooks
+!jupyter nbconvert --to notebook --execute --inplace 01_coleta.ipynb 02_limpeza_preprocessamento.ipynb 03_eda.ipynb 04_modelagem.ipynb 05_avaliacao_conclusoes.ipynb
+%cd ..
+!python src/predict.py --mandante Flamengo --visitante Palmeiras
+```
+
+O Colab já vem com todas as dependências (pandas, scikit-learn, seaborn...).
+
+### Opção B — Local
 
 Requisitos: **Python 3.10+** e internet (para baixar os dados no notebook 01).
 
