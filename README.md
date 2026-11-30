@@ -4,7 +4,8 @@ Trabalho Final — **Ciência de Dados** · Prof. Iago Vargas · UNIUBE
 
 | Autor | RA |
 |---|---|
-| Enzo Mota Torquette | _preencher_ |
+| Enzo Mota Torquette | 5175090 |
+| Higor Marquez Chagas | 5174284 |
 
 <!-- Se for dupla, adicione a segunda linha na tabela e convide a pessoa como colaboradora do repositório. -->
 
