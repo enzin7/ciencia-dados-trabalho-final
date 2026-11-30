@@ -1,8 +1,4 @@
-"""Limpeza e engenharia de features reutilizáveis (notebooks + predict.py).
-
-Todas as features de uma partida são calculadas APENAS com jogos anteriores a ela,
-evitando vazamento de informação (data leakage).
-"""
+"""Limpeza e features pré-jogo (usadas nos notebooks e no predict.py)."""
 from __future__ import annotations
 
 from collections import defaultdict, deque
@@ -10,9 +6,6 @@ from collections import defaultdict, deque
 import numpy as np
 import pandas as pd
 
-# ----------------------------------------------------------------------------
-# Limpeza
-# ----------------------------------------------------------------------------
 RENOMEAR = {
     "ID": "id",
     "rodata": "rodada",
@@ -22,14 +15,12 @@ RENOMEAR = {
     "visitante_Estado": "estado_visitante",
 }
 
-CLASSES = ["M", "E", "V"]  # vitória do Mandante, Empate, vitória do Visitante
+CLASSES = ["M", "E", "V"]
 
 
 def limpar_partidas(df: pd.DataFrame) -> pd.DataFrame:
-    """Padroniza colunas, tipos, temporada e cria a variável alvo `resultado`."""
     df = df.rename(columns=RENOMEAR).copy()
 
-    # Colunas com >50% de ausentes e só preenchidas a partir de 2014 -> descartadas
     df = df.drop(columns=["formacao_mandante", "formacao_visitante",
                           "tecnico_mandante", "tecnico_visitante"], errors="ignore")
 
@@ -41,8 +32,7 @@ def limpar_partidas(df: pd.DataFrame) -> pd.DataFrame:
                                      format="%d/%m/%Y %H:%M", errors="coerce")
     df = df.drop(columns=["data", "hora"])
 
-    # Temporada: o Brasileirão 2020 terminou em fev/2021 (pandemia).
-    # Jogos de jan/fev pertencem à temporada do ano anterior.
+    # o Brasileirão 2020 terminou em fev/2021
     ano = df["data_hora"].dt.year
     df["temporada"] = np.where(df["data_hora"].dt.month <= 2, ano - 1, ano).astype(int)
 
@@ -58,31 +48,20 @@ def limpar_partidas(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-# ----------------------------------------------------------------------------
-# Estado da liga (Elo + forma recente), atualizado jogo a jogo
-# ----------------------------------------------------------------------------
 class EstadoLiga:
-    """Mantém Elo e histórico recente de cada clube.
-
-    Parâmetros do Elo:
-        k: fator de atualização
-        vantagem_casa: pontos de Elo somados ao mandante no cálculo da expectativa
-        regressao: fração do Elo que volta à média (1500) na virada de temporada
-        elo_novo: Elo inicial de clubes que ainda não apareceram (promovidos)
-    """
+    """Elo e forma recente de cada clube, atualizados jogo a jogo."""
 
     def __init__(self, k=20.0, vantagem_casa=60.0, regressao=1 / 3,
                  elo_novo=1450.0, janela=5):
         self.k, self.hfa, self.reg, self.elo_novo, self.janela = (
             k, vantagem_casa, regressao, elo_novo, janela)
         self.elo: dict[str, float] = {}
-        self.ultimos = defaultdict(lambda: deque(maxlen=janela))       # (pts, gp, gc)
-        self.ultimos_casa = defaultdict(lambda: deque(maxlen=janela))  # pts em casa
-        self.ultimos_fora = defaultdict(lambda: deque(maxlen=janela))  # pts fora
-        self.temp = defaultdict(lambda: [0, 0, 0])                     # pts, jogos, saldo
+        self.ultimos = defaultdict(lambda: deque(maxlen=janela))  # (pts, gp, gc)
+        self.ultimos_casa = defaultdict(lambda: deque(maxlen=janela))
+        self.ultimos_fora = defaultdict(lambda: deque(maxlen=janela))
+        self.temp = defaultdict(lambda: [0, 0, 0])  # pts, jogos, saldo
         self.temporada_atual: int | None = None
 
-    # -- auxiliares -----------------------------------------------------------
     def _elo(self, clube):
         return self.elo.get(clube, self.elo_novo)
 
@@ -100,10 +79,8 @@ class EstadoLiga:
         vals = [s[idx] for s in seq] if idx is not None else list(seq)
         return float(np.mean(vals))
 
-    # -- API pública ----------------------------------------------------------
     def features(self, mandante: str, visitante: str, rodada: int,
                  mesmo_estado: bool, temporada: int | None = None) -> dict:
-        """Features da partida usando somente o que se sabe ANTES dela."""
         if temporada is not None:
             self._nova_temporada(temporada)
         em, ev = self._elo(mandante), self._elo(visitante)
@@ -132,11 +109,9 @@ class EstadoLiga:
         return f
 
     def atualizar(self, mandante, visitante, gm, gv):
-        """Atualiza o estado após o resultado ser conhecido."""
         em, ev = self._elo(mandante), self._elo(visitante)
         esperado_m = 1 / (1 + 10 ** ((ev - (em + self.hfa)) / 400))
         real_m = 1.0 if gm > gv else 0.5 if gm == gv else 0.0
-        # multiplicador pela margem de gols (padrão World Football Elo)
         margem = abs(gm - gv)
         mult = 1 if margem <= 1 else 1.5 if margem == 2 else (11 + margem) / 8
         delta = self.k * mult * (real_m - esperado_m)
@@ -167,10 +142,7 @@ FEATURES = [
 
 
 def gerar_features(partidas: pd.DataFrame, estado: EstadoLiga | None = None):
-    """Percorre as partidas em ordem cronológica gerando features pré-jogo.
-
-    Retorna (DataFrame com features + colunas de identificação, estado final da liga).
-    """
+    """Gera as features de cada jogo usando só os jogos anteriores."""
     estado = estado or EstadoLiga()
     linhas = []
     for r in partidas.itertuples(index=False):

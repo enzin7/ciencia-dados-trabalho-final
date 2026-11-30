@@ -1,4 +1,3 @@
-"""Download dos CSVs brutos (commit fixado) para dados/raw/."""
 from urllib.request import urlretrieve
 
 from src.config import ARQUIVOS, BASE_URL, DADOS_RAW

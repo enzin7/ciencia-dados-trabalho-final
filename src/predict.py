@@ -1,19 +1,4 @@
-"""Gera previsões para novos jogos com o modelo serializado.
-
-Exemplos (rodar a partir da raiz do projeto):
-
-    # um jogo
-    python src/predict.py --mandante Flamengo --visitante Palmeiras
-
-    # vários jogos a partir de um CSV com colunas: mandante,visitante[,rodada]
-    python src/predict.py --csv src/exemplo_novos_jogos.csv
-
-    # jogo de uma temporada nova (aplica a regressão do Elo entre temporadas)
-    python src/predict.py --mandante Bahia --visitante Gremio --rodada 1 --nova-temporada
-
-O estado atual de cada clube (Elo, forma recente) é reconstruído a partir de
-dados/processed/partidas_limpas.csv, gerado pelo notebook 02.
-"""
+"""Previsão de novos jogos. Uso: python src/predict.py --mandante Flamengo --visitante Palmeiras"""
 from __future__ import annotations
 
 import argparse
@@ -24,8 +9,8 @@ import joblib
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import DADOS_PROC, MODELOS  # noqa: E402
-from src.features import EstadoLiga, gerar_features  # noqa: E402
+from src.config import DADOS_PROC, MODELOS
+from src.features import EstadoLiga, gerar_features
 
 ROTULOS = {"M": "vitória do mandante", "E": "empate", "V": "vitória do visitante"}
 
@@ -33,14 +18,12 @@ ROTULOS = {"M": "vitória do mandante", "E": "empate", "V": "vitória do visitan
 def carregar():
     pacote = joblib.load(MODELOS / "melhor_modelo.joblib")
     hist = pd.read_csv(DADOS_PROC / "partidas_limpas.csv", parse_dates=["data_hora"])
-    _, estado = gerar_features(hist)  # reconstrói Elo/forma até o último jogo
+    _, estado = gerar_features(hist)
     return pacote, hist, estado
 
 
 def prever(jogos: pd.DataFrame, pacote=None, hist=None, estado: EstadoLiga | None = None,
            nova_temporada: bool = False) -> pd.DataFrame:
-    """Recebe DataFrame com `mandante`, `visitante` e (opcional) `rodada`, `estado_mandante`,
-    `estado_visitante`. Retorna probabilidades e a classe prevista."""
     if pacote is None:
         pacote, hist, estado = carregar()
     clubes = set(hist.mandante) | set(hist.visitante)
@@ -56,7 +39,7 @@ def prever(jogos: pd.DataFrame, pacote=None, hist=None, estado: EstadoLiga | Non
                 print(f"[aviso] '{c}' não está no histórico: usando Elo inicial de clube novo.",
                       file=sys.stderr)
         r = getattr(j, "rodada", None)
-        rodada = int(r) if r is not None and pd.notna(r) else 19  # padrão: meio do turno
+        rodada = int(r) if r is not None and pd.notna(r) else 19
         uf_m = getattr(j, "estado_mandante", None) or uf.get(j.mandante)
         uf_v = getattr(j, "estado_visitante", None) or uf.get(j.visitante)
         linhas.append(estado.features(j.mandante, j.visitante, rodada,
